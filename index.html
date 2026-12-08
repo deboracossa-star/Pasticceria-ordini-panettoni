@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panettoni & Ordini - Pasticceria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        bakery: {
+                            cream: '#FDFBF7',
+                            sand: '#F5EFE6',
+                            espresso: '#2C1E16',
+                            cocoa: '#4A3525',
+                            gold: '#D49A3A',
+                            terracotta: '#C85A32',
+                            sage: '#3E6B48'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #FDFBF7;
+            color: #2C1E16;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+        .sync-dot { animation: pulse-soft 1.8s infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-8">
+
+    <!-- HEADER PRINCIPALE -->
+    <header class="bg-bakery-espresso text-bakery-cream sticky top-0 z-30 shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-bakery-gold/20 border border-bakery-gold/40 flex items-center justify-center text-bakery-gold shrink-0">
+                    <i data-lucide="croissant" class="w-6 h-6"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-serif text-lg sm:text-xl font-bold tracking-tight leading-none text-white truncate">Panettoni &amp; Ordini</h1>
+                    <p class="text-xs text-amber-200/90 mt-1 flex items-center gap-1.5 truncate">
+                        <span id="sync-indicator" class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block shrink-0"></span>
+                        <span id="sync-status-text" class="truncate">Avvio in corso...</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="openCloudModal()" class="flex items-center gap-1.5 bg-bakery-gold/20 hover:bg-bakery-gold/30 text-amber-100 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition border border-bakery-gold/40" title="Configura Cloud e Sezione">
+                    <i data-lucide="cloud-cog" class="w-4 h-4 text-bakery-gold"></i>
+                    <span class="hidden md:inline">Cloud &amp; Sezione</span>
+                </button>
+                <button type="button" onclick="openOperatorModal()" class="flex items-center gap-2 bg-bakery-cocoa hover:bg-bakery-cocoa/80 text-amber-100 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition border border-amber-500/20">
+                    <i data-lucide="user-check" class="w-4 h-4 text-bakery-gold"></i>
+                    <span id="current-operator-label">Banco</span>
+                    <span id="current-home-store-badge" class="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded-md bg-bakery-gold/25 text-amber-100 font-bold">Dolce Peccato</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- BANNER ERRORE SCRIPT (visibile solo se ci fosse un errore JS) -->
+    <div id="js-error-banner" class="hidden max-w-6xl mx-auto w-full px-4 pt-3">
+        <div class="bg-red-50 border border-red-300 text-red-900 rounded-2xl p-3 text-xs font-medium flex items-start justify-between gap-2">
+            <div>
+                <p class="font-bold">Errore rilevato nell'app:</p>
+                <p id="js-error-text" class="font-mono mt-0.5 break-all"></p>
+            </div>
+            <button type="button" onclick="document.getElementById('js-error-banner').classList.add('hidden')" class="px-2 py-1 rounded bg-red-100 text-red-800 font-bold">OK</button>
+        </div>
+    </div>
+
+    <!-- SELETTORE PUNTI VENDITA & STATO PERMESSI -->
+    <section class="max-w-6xl mx-auto w-full px-4 pt-3">
+        <div class="bg-white rounded-2xl p-2.5 sm:p-3 border border-amber-900/10 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1.5 bg-bakery-sand p-1 rounded-xl flex-1 sm:flex-initial">
+                <button type="button" id="store-tab-dolce-peccato" onclick="selectStoreView('dolce-peccato')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-bakery-espresso text-white shadow-2xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="store" class="w-4 h-4 text-bakery-gold"></i>
+                    <span>Dolce Peccato</span>
+                </button>
+                <button type="button" id="store-tab-bar-giorgio" onclick="selectStoreView('bar-giorgio')" class="flex-1 sm:flex-initial px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition text-bakery-cocoa hover:bg-white/70 flex items-center justify-center gap-1.5">
+                    <i data-lucide="coffee" class="w-4 h-4 text-bakery-terracotta"></i>
+                    <span>Bar Giorgio</span>
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2 text-xs">
+                <div id="store-permission-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+                    <i data-lucide="pencil-line" class="w-3.5 h-3.5"></i>
+                    <span id="store-permission-text">Modifica abilitata</span>
+                </div>
+                <button type="button" onclick="openOperatorModal()" class="text-[11px] font-semibold text-bakery-cocoa underline hover:text-bakery-espresso">
+                    Cambia punto vendita dipendente
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- DASHBOARD RIEPILOGO RAPIDO -->
+    <section class="max-w-6xl mx-auto w-full px-4 pt-3">
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+            <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-amber-900/10 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-bakery-cocoa/70 mb-1">
+                    <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider">Disponibili</span>
+                    <i data-lucide="package-check" class="w-4 h-4 text-bakery-sage hidden sm:block"></i>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="stat-available" class="text-2xl sm:text-3xl font-bold text-bakery-espresso">0</span>
+                    <span class="text-xs text-bakery-cocoa/60">pz</span>
+                </div>
+                <p id="stat-variants" class="text-[10px] sm:text-xs text-bakery-sage font-medium mt-1 truncate">0 tipologie</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-amber-900/10 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-bakery-cocoa/70 mb-1">
+                    <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider">Messi Via</span>
+                    <i data-lucide="bookmark-check" class="w-4 h-4 text-bakery-gold hidden sm:block"></i>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="stat-reserved" class="text-2xl sm:text-3xl font-bold text-bakery-gold">0</span>
+                    <span class="text-xs text-bakery-cocoa/60">pz</span>
+                </div>
+                <p class="text-[10px] sm:text-xs text-bakery-cocoa/70 font-medium mt-1 truncate">In magazzino ordini</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-amber-900/10 flex flex-col justify-between">
+                <div class="flex items-center justify-between text-bakery-cocoa/70 mb-1">
+                    <span class="text-[11px] sm:text-xs font-semibold uppercase tracking-wider">Da Ritirare</span>
+                    <i data-lucide="calendar-clock" class="w-4 h-4 text-bakery-terracotta hidden sm:block"></i>
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                    <span id="stat-orders" class="text-2xl sm:text-3xl font-bold text-bakery-terracotta">0</span>
+                    <span class="text-xs text-bakery-cocoa/60">ord</span>
+                </div>
+                <p id="stat-orders-picked" class="text-[10px] sm:text-xs text-bakery-cocoa/70 font-medium mt-1 truncate">0 già ritirati</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- NAVIGAZIONE TAB -->
+    <nav class="max-w-6xl mx-auto w-full px-4 mt-4">
+        <div class="bg-bakery-sand p-1.5 rounded-2xl flex gap-1.5 border border-amber-900/10">
+            <button type="button" id="tab-btn-inventory" onclick="switchTab('inventory')" class="flex-1 py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition bg-bakery-espresso text-white shadow-sm">
+                <i data-lucide="boxes" class="w-4 h-4"></i>
+                <span>Inventario Panettoni</span>
+            </button>
+            <button type="button" id="tab-btn-orders" onclick="switchTab('orders')" class="flex-1 py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 transition text-bakery-cocoa hover:bg-white/60">
+                <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                <span>Ordini Clienti</span>
+                <span id="badge-orders-count" class="bg-bakery-terracotta text-white text-xs px-2 py-0.5 rounded-full hidden">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- CONTENUTO PRINCIPALE -->
+    <main class="max-w-6xl mx-auto w-full px-4 mt-4 flex-1">
+        <!-- SEZIONE 1: INVENTARIO -->
+        <div id="view-inventory" class="space-y-4">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-5 h-5 text-bakery-cocoa/40 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="search-inventory" oninput="renderInventory()" placeholder="Cerca gusto (es. Pistacchio) o scaffale..." class="w-full pl-11 pr-4 py-3 bg-white rounded-xl border border-amber-900/15 focus:outline-none focus:ring-2 focus:ring-bakery-gold text-sm shadow-sm">
+                </div>
+                <div class="flex gap-2">
+                    <select id="filter-location" onchange="renderInventory()" class="bg-white border border-amber-900/15 rounded-xl px-3 py-3 text-sm font-medium text-bakery-espresso focus:outline-none focus:ring-2 focus:ring-bakery-gold shadow-sm flex-1 sm:flex-none">
+                        <option value="ALL">Tutte le posizioni</option>
+                    </select>
+                    <button type="button" id="btn-new-panettone" onclick="openPanettoneModal()" class="bg-bakery-espresso hover:bg-bakery-cocoa disabled:opacity-40 disabled:pointer-events-none text-white font-semibold px-4 py-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm transition shrink-0">
+                        <i data-lucide="plus" class="w-5 h-5 text-bakery-gold"></i>
+                        <span>Nuovo Panettone</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-amber-900/10">
+                    <button type="button" onclick="setStockFilter('ALL')" data-sfilter="ALL" class="s-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-bakery-espresso text-white transition">Tutti</button>
+                    <button type="button" onclick="setStockFilter('AVAILABLE')" data-sfilter="AVAILABLE" class="s-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-bakery-cocoa hover:bg-bakery-sand transition">Disponibili</button>
+                    <button type="button" onclick="setStockFilter('OUT')" data-sfilter="OUT" class="s-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-bakery-cocoa hover:bg-bakery-sand transition">Esauriti</button>
+                </div>
+
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <span class="text-xs font-semibold text-bakery-cocoa/60 uppercase shrink-0">Peso:</span>
+                    <button type="button" onclick="setWeightFilter('ALL')" data-wfilter="ALL" class="w-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-bakery-gold text-white transition shrink-0">Tutti</button>
+                    <button type="button" onclick="setWeightFilter('500g')" data-wfilter="500g" class="w-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-bakery-cocoa border border-amber-900/10 hover:bg-bakery-sand transition shrink-0">500g</button>
+                    <button type="button" onclick="setWeightFilter('750g')" data-wfilter="750g" class="w-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-bakery-cocoa border border-amber-900/10 hover:bg-bakery-sand transition shrink-0">750g</button>
+                    <button type="button" onclick="setWeightFilter('1kg')" data-wfilter="1kg" class="w-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-bakery-cocoa border border-amber-900/10 hover:bg-bakery-sand transition shrink-0">1 kg</button>
+                    <button type="button" onclick="setWeightFilter('1.5kg')" data-wfilter="1.5kg" class="w-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-bakery-cocoa border border-amber-900/10 hover:bg-bakery-sand transition shrink-0">1.5 kg</button>
+                    <button type="button" onclick="setWeightFilter('2kg+')" data-wfilter="2kg+" class="w-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-bakery-cocoa border border-amber-900/10 hover:bg-bakery-sand transition shrink-0">2 kg+</button>
+                </div>
+            </div>
+
+            <div id="inventory-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+            <div id="inventory-empty" class="hidden bg-white rounded-3xl p-8 text-center border border-amber-900/10 shadow-sm my-6">
+                <div class="w-16 h-16 bg-bakery-sand rounded-2xl flex items-center justify-center mx-auto mb-3 text-bakery-gold">
+                    <i data-lucide="package-open" class="w-8 h-8"></i>
+                </div>
+                <h3 id="inventory-empty-title" class="font-serif text-xl font-bold text-bakery-espresso">Nessun panettone trovato</h3>
+                <p id="inventory-empty-desc" class="text-sm text-bakery-cocoa/70 max-w-md mx-auto mt-1 mb-5">Inserisci i panettoni presenti in questo punto vendita.</p>
+                <div id="inventory-empty-actions" class="flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" onclick="openPanettoneModal()" class="bg-bakery-espresso text-white px-5 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 hover:bg-bakery-cocoa transition">
+                        <i data-lucide="plus" class="w-4 h-4 text-bakery-gold"></i>
+                        Nuovo Panettone
+                    </button>
+                    <button type="button" onclick="loadSampleData()" class="bg-bakery-sand text-bakery-espresso border border-amber-900/15 px-4 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 hover:bg-amber-200/60 transition">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-bakery-gold"></i>
+                        Carica 2 esempi di prova
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SEZIONE 2: ORDINI -->
+        <div id="view-orders" class="hidden space-y-4">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="w-5 h-5 text-bakery-cocoa/40 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="search-orders" oninput="renderOrders()" placeholder="Cerca cliente, telefono o panettone ordinato..." class="w-full pl-11 pr-4 py-3 bg-white rounded-xl border border-amber-900/15 focus:outline-none focus:ring-2 focus:ring-bakery-gold text-sm shadow-sm">
+                </div>
+                <div class="flex gap-2">
+                    <select id="filter-order-status" onchange="renderOrders()" class="bg-white border border-amber-900/15 rounded-xl px-3 py-3 text-sm font-medium text-bakery-espresso focus:outline-none focus:ring-2 focus:ring-bakery-gold shadow-sm flex-1 sm:flex-none">
+                        <option value="ACTIVE">Da ritirare</option>
+                        <option value="TO_PACK">Solo da mettere via</option>
+                        <option value="READY">Messo via (Pronto)</option>
+                        <option value="PICKED_UP">Già ritirati</option>
+                        <option value="CANCELLED">Annullati</option>
+                        <option value="ALL">Tutti gli ordini</option>
+                    </select>
+                    <button type="button" id="btn-new-order" onclick="openOrderModal()" class="bg-bakery-terracotta hover:bg-bakery-terracotta/90 disabled:opacity-40 disabled:pointer-events-none text-white font-semibold px-4 py-3 rounded-xl text-sm flex items-center justify-center gap-2 shadow-sm transition shrink-0">
+                        <i data-lucide="plus" class="w-5 h-5"></i>
+                        <span>Nuovo Ordine</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="orders-list" class="space-y-3"></div>
+
+            <div id="orders-empty" class="hidden bg-white rounded-3xl p-8 text-center border border-amber-900/10 shadow-sm my-6">
+                <div class="w-16 h-16 bg-bakery-sand rounded-2xl flex items-center justify-center mx-auto mb-3 text-bakery-terracotta">
+                    <i data-lucide="clipboard-check" class="w-8 h-8"></i>
+                </div>
+                <h3 class="font-serif text-xl font-bold text-bakery-espresso">Nessun ordine in questa vista</h3>
+                <p id="orders-empty-desc" class="text-sm text-bakery-cocoa/70 max-w-md mx-auto mt-1 mb-5">Registra qui i panettoni prenotati dai clienti.</p>
+                <button type="button" id="btn-empty-new-order" onclick="openOrderModal()" class="bg-bakery-terracotta text-white px-5 py-3 rounded-xl text-sm font-semibold inline-flex items-center gap-2 hover:bg-bakery-terracotta/90 transition">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    Nuovo Ordine
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODALE PANETTONE -->
+    <div id="modal-panettone" class="fixed inset-0 bg-
